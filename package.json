@@ -1,8 +1,8 @@
+
 {
   "name": "spinrenju",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "private": true,
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -10,16 +10,9 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ayaventus-t/SpinRenju.git"
+    "url": "https://github.com/tayaventus-dev/spin_renju.git"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
-  "bugs": {
-    "url": "https://github.com/ayaventus-t/SpinRenju/issues"
-  },
-  "homepage": "https://github.com/ayaventus-t/SpinRenju#readme",
+  "type": "module",
   "dependencies": {
     "three": "^0.187.0"
   },
