@@ -14,7 +14,42 @@
   </header>
 
   <main>
-    <div class="game-layout">
+    <section id="home-screen" class="screen-overlay">
+      <div class="screen-panel">
+        <p class="eyebrow">3D STRATEGY GAME</p>
+        <h2>回転連珠</h2>
+        <p class="screen-description">立方体を回転させ、重力を操り、五つの球を一直線に揃えよう。</p>
+        <div class="mode-options">
+          <button class="mode-button" data-mode="pvc">
+            <strong>1P vs CPU</strong>
+            <span>プレイヤー対コンピューター</span>
+          </button>
+          <button class="mode-button" data-mode="pvp">
+            <strong>1P vs 2P</strong>
+            <span>同じ端末で2人対戦</span>
+          </button>
+          <button class="mode-button" data-mode="cvc">
+            <strong>CPU vs CPU</strong>
+            <span>コンピューター同士の対戦</span>
+          </button>
+        </div>
+        <button id="start-game-button" class="primary-button" disabled>ゲーム開始</button>
+      </div>
+    </section>
+
+    <section id="result-screen" class="screen-overlay hidden">
+      <div class="screen-panel result-panel">
+        <p class="eyebrow">GAME FINISHED</p>
+        <h2 id="result-title">1Pの勝利！</h2>
+        <p id="result-detail" class="screen-description"></p>
+        <div class="result-actions">
+          <button id="rematch-button" class="primary-button">再戦する</button>
+          <button id="home-button" class="secondary-button">ホームに戻る</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="game-layout" id="game-layout">
 
       <!-- 左側：3D盤面 -->
       <section class="board-column">
@@ -30,6 +65,7 @@
       <!-- 右側：ゲーム操作 -->
       <section class="game-controls">
         <h2>ゲーム操作</h2>
+        <p id="match-mode-label" class="match-mode-label">1P vs 2P</p>
 
         <div id="game-status">プレイヤー1の手番</div>
         <p id="turn-actions">残りの操作：回転・球投入</p>

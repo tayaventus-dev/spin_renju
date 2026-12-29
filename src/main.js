@@ -6,7 +6,7 @@ import { RotatingRenju, SIZE } from "./game.js";
 // ゲーム本体
 // -------------------------
 
-const game = new RotatingRenju();
+let game = new RotatingRenju();
 
 const container = document.getElementById("game-container");
 const statusElement = document.getElementById("game-status");
@@ -26,6 +26,19 @@ const resetViewButton =
 
 let selectedPosition = null;
 let isAnimating = false;
+let matchMode = "pvp";
+let cpuLoopRunning = false;
+let gameStarted = false;
+
+const homeScreen = document.getElementById("home-screen");
+const resultScreen = document.getElementById("result-screen");
+const gameLayout = document.getElementById("game-layout");
+const startGameButton = document.getElementById("start-game-button");
+const resultTitle = document.getElementById("result-title");
+const resultDetail = document.getElementById("result-detail");
+const matchModeLabel = document.getElementById("match-mode-label");
+const modeButtons = [...document.querySelectorAll("[data-mode]")];
+
 
 // -------------------------
 // Three.js 基本設定
@@ -920,6 +933,7 @@ function updateDropGrid() {
       isAnimating ||
       blocked ||
       game.gameOver ||
+      isCpuPlayer(game.currentPlayer) ||
       game.turnActions.drop;
 
     button.addEventListener("click", () => {
@@ -947,6 +961,102 @@ function updateDropGrid() {
   updateDropLabels();
 }
 
+function getPlayerLabel(player) {
+  if (matchMode === "pvc" && player === 2) return "CPU";
+  if (matchMode === "cvc") return `CPU${player}`;
+  return `${player}P`;
+}
+
+function showResult(result) {
+  if (!result || !result.gameOver) return;
+  const gameResult = result.result || game.result;
+  if (!gameResult) return;
+
+  resultTitle.textContent = gameResult.draw
+    ? "引き分け！"
+    : `${getPlayerLabel(gameResult.winner)}の勝利！`;
+
+  const counts = gameResult.lines
+    ? `1P側：${gameResult.lines[1].length}本 ／ 2P側：${gameResult.lines[2].length}本`
+    : "";
+  const reason = gameResult.reason === "board-full"
+    ? "盤面が満杯になりました。"
+    : gameResult.draw
+      ? "勝利ライン数が同じです。"
+      : "五つ以上の球が一直線に揃いました。";
+  resultDetail.textContent = [reason, counts].filter(Boolean).join("\n");
+  resultScreen.classList.remove("hidden");
+  gameLayout.classList.add("game-finished");
+}
+
+function isCpuPlayer(player) {
+  return matchMode === "cvc" || (matchMode === "pvc" && player === 2);
+}
+
+function getRandomRotation() {
+  const directions = ["forward", "backward", "left", "right"];
+  return directions[Math.floor(Math.random() * directions.length)];
+}
+
+function getAvailableDropNumber() {
+  const entries = getNumberedEntries();
+  const available = entries
+    .map((entry, index) => ({ entry, number: index + 1 }))
+    .filter(item => game.getCell(item.entry.entry) === null);
+  if (!available.length) return null;
+  return available[Math.floor(Math.random() * available.length)].number;
+}
+
+async function runCpuLoop() {
+  if (cpuLoopRunning || !gameStarted || !isCpuPlayer(game.currentPlayer)) return;
+  cpuLoopRunning = true;
+  try {
+    while (gameStarted && !game.gameOver && isCpuPlayer(game.currentPlayer)) {
+      await new Promise(resolve => setTimeout(resolve, matchMode === "cvc" ? 450 : 650));
+      if (game.gameOver || !gameStarted) break;
+      await executeRotation(getRandomRotation());
+      if (game.gameOver || !gameStarted) break;
+      const number = getAvailableDropNumber();
+      if (number === null) break;
+      await executeDrop(number);
+      if (matchMode === "cvc" && !game.gameOver) {
+        await new Promise(resolve => setTimeout(resolve, 350));
+      }
+    }
+  } finally {
+    cpuLoopRunning = false;
+  }
+}
+
+function resetBoardView() {
+  selectedPosition = null;
+  messageElement.textContent = "";
+  while (ballGroup.children.length > 0) {
+    const ball = ballGroup.children[0];
+    ballGroup.remove(ball);
+    ball.geometry?.dispose();
+  }
+  updateOrientation();
+  updateBalls();
+  controls.reset();
+  refreshDisplay();
+}
+
+function startMatch(mode = matchMode) {
+  matchMode = mode;
+  game = new RotatingRenju();
+  gameStarted = true;
+  cpuLoopRunning = false;
+  selectedPosition = null;
+  homeScreen.classList.add("hidden");
+  resultScreen.classList.add("hidden");
+  gameLayout.classList.remove("hidden", "game-finished");
+  matchModeLabel.textContent = mode === "pvc" ? "1P vs CPU" :
+    mode === "cvc" ? "CPU vs CPU" : "1P vs 2P";
+  resetBoardView();
+  if (isCpuPlayer(game.currentPlayer)) runCpuLoop();
+}
+
 // -------------------------
 // ゲーム状態の画面表示
 // -------------------------
@@ -965,7 +1075,7 @@ function updateStatus() {
     turnActionsElement.textContent = "ゲーム終了";
   } else {
     statusElement.textContent =
-      `プレイヤー${state.currentPlayer}の手番`;
+      `${getPlayerLabel(state.currentPlayer)}の手番`;
 
     const remaining = [];
 
@@ -984,11 +1094,11 @@ function updateStatus() {
   // 使用済み操作ボタンを無効化
   document.querySelectorAll("[data-rotation]").forEach(button => {
     button.disabled =
-      isAnimating || state.gameOver || state.rotationDone;
+      isAnimating || state.gameOver || isCpuPlayer(state.currentPlayer) || state.rotationDone;
   });
 
   dropButton.disabled =
-    isAnimating || state.gameOver || state.dropDone;
+    isAnimating || state.gameOver || isCpuPlayer(state.currentPlayer) || state.dropDone;
 
   updateDropGrid();
 }
@@ -1004,89 +1114,57 @@ function refreshDisplay() {
 }
 
 // -------------------------
-// 回転ボタン
+// 対戦操作（人間・CPU共通）
 // -------------------------
 
-document.querySelectorAll("[data-rotation]").forEach(button => {
-  button.addEventListener("click", async () => {
-    if (isAnimating) return;
-
-    const direction = button.dataset.rotation;
-    const previousMatrix = boardGroup.matrix.clone();
-    const result = game.playRotation(direction);
-
-    messageElement.textContent =
-      result.success
-        ? (result.turnCompleted ? "" : "立方体を回転しました")
-        : result.message;
-
-    if (!result.success) {
-      refreshDisplay();
-      return;
-    }
-
-    // 新しい論理向きから目標行列を取得し、表示を一旦元の向きへ戻す
-    updateOrientation();
-    const targetMatrix = boardGroup.matrix.clone();
-    boardGroup.matrix.copy(previousMatrix);
-    boardGroup.matrixAutoUpdate = false;
-
-    setAnimationLock(true);
-    updateStatus();
-
-    try {
-      await animateCubeRotation(previousMatrix, targetMatrix);
-    } finally {
-      setAnimationLock(false);
-      updateStatus();
-    }
-  });
-});
-
-// -------------------------
-// 球の投入ボタン
-// -------------------------
-
-dropButton.addEventListener("click", async () => {
-  if (isAnimating || selectedPosition === null) {
+async function executeRotation(direction) {
+  if (isAnimating || game.gameOver) return;
+  const previousMatrix = boardGroup.matrix.clone();
+  const result = game.playRotation(direction);
+  messageElement.textContent = result.success
+    ? (result.turnCompleted ? "" : "立方体を回転しました")
+    : result.message;
+  if (!result.success) {
+    refreshDisplay();
     return;
   }
 
-  const previousBoard = game.board.map(layer =>
-    layer.map(row => [...row])
-  );
+  updateOrientation();
+  const targetMatrix = boardGroup.matrix.clone();
+  boardGroup.matrix.copy(previousMatrix);
+  boardGroup.matrixAutoUpdate = false;
+  setAnimationLock(true);
+  updateStatus();
+  try {
+    await animateCubeRotation(previousMatrix, targetMatrix);
+  } finally {
+    setAnimationLock(false);
+    updateStatus();
+  }
+  if (result.gameOver) showResult(result);
+}
 
-  // 現在の番号配置から投入座標を取得
-  const selectedEntry =
-    getNumberedEntries()[selectedPosition - 1];
+async function executeDrop(number) {
+  if (isAnimating || game.gameOver || number === null) return;
+  const previousBoard = game.board.map(layer => layer.map(row => [...row]));
+  const selectedEntry = getNumberedEntries()[number - 1];
+  if (!selectedEntry) return;
 
-  const result = game.playDrop(
-    selectedEntry.a,
-    selectedEntry.b
-  );
-
-  messageElement.textContent =
-    result.success
-      ? (result.turnCompleted ? "" : "球を投入しました")
-      : result.message;
-
+  const result = game.playDrop(selectedEntry.a, selectedEntry.b);
+  messageElement.textContent = result.success
+    ? (result.turnCompleted ? "" : "球を投入しました")
+    : result.message;
   if (!result.success) {
     refreshDisplay();
     return;
   }
 
   selectedPosition = null;
-
-  // 投入によって新しく埋まったマスとプレイヤーを特定
   let newBall = null;
-
   for (let z = 0; z < SIZE && !newBall; z++) {
     for (let y = 0; y < SIZE && !newBall; y++) {
       for (let x = 0; x < SIZE; x++) {
-        if (
-          previousBoard[z][y][x] === null &&
-          game.board[z][y][x] !== null
-        ) {
+        if (previousBoard[z][y][x] === null && game.board[z][y][x] !== null) {
           newBall = {
             player: game.board[z][y][x],
             position: new THREE.Vector3(x - 2.5, z - 2.5, y - 2.5)
@@ -1099,15 +1177,53 @@ dropButton.addEventListener("click", async () => {
 
   setAnimationLock(true);
   updateStatus();
-
   try {
-    if (newBall) {
-      await animateNewBall(newBall.player, newBall.position);
-    }
+    if (newBall) await animateNewBall(newBall.player, newBall.position);
   } finally {
     setAnimationLock(false);
     updateStatus();
   }
+
+  if (result.gameOver) {
+    showResult(result);
+  } else if (result.turnCompleted && isCpuPlayer(game.currentPlayer)) {
+    runCpuLoop();
+  }
+}
+
+document.querySelectorAll("[data-rotation]").forEach(button => {
+  button.addEventListener("click", async () => {
+    if (!gameStarted || isCpuPlayer(game.currentPlayer)) return;
+    await executeRotation(button.dataset.rotation);
+  });
+});
+
+dropButton.addEventListener("click", async () => {
+  if (!gameStarted || isCpuPlayer(game.currentPlayer) || selectedPosition === null) return;
+  await executeDrop(selectedPosition);
+});
+
+// -------------------------
+// ホーム画面・結果画面
+// -------------------------
+
+modeButtons.forEach(button => {
+  button.addEventListener("click", () => {
+    modeButtons.forEach(item => item.classList.remove("selected"));
+    button.classList.add("selected");
+    matchMode = button.dataset.mode;
+    startGameButton.disabled = false;
+  });
+});
+
+startGameButton.addEventListener("click", () => startMatch(matchMode));
+document.getElementById("rematch-button").addEventListener("click", () => startMatch(matchMode));
+document.getElementById("home-button").addEventListener("click", () => {
+  gameStarted = false;
+  cpuLoopRunning = false;
+  resultScreen.classList.add("hidden");
+  gameLayout.classList.add("hidden");
+  homeScreen.classList.remove("hidden");
 });
 
 // -------------------------
@@ -1130,6 +1246,7 @@ window.addEventListener("resize", () => {
 
 createDropLabels();
 refreshDisplay();
+gameLayout.classList.add("hidden");
 
 // -------------------------
 // 描画ループ

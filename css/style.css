@@ -264,3 +264,136 @@ button:disabled {
   font-size: 14px;
   font-weight: bold;
 }
+
+/* ホーム・結果画面 */
+.hidden {
+  display: none !important;
+}
+
+.screen-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(12, 15, 24, 0.94);
+  backdrop-filter: blur(8px);
+}
+
+.screen-panel {
+  width: min(100%, 520px);
+  padding: 38px;
+  border: 1px solid #3c4960;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #252d3e, #1c2230);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+  text-align: center;
+}
+
+.screen-panel h2 {
+  margin: 8px 0 12px;
+  font-size: clamp(30px, 6vw, 44px);
+  letter-spacing: 0.08em;
+}
+
+.eyebrow {
+  margin: 0;
+  color: #8fc8ff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+
+.screen-description {
+  color: #b8c3d5;
+  line-height: 1.8;
+  font-size: 14px;
+}
+
+.mode-options {
+  display: grid;
+  gap: 10px;
+  margin: 28px 0 18px;
+}
+
+.mode-button {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  padding: 16px 18px;
+  border: 1px solid #52617a;
+  background: #30394b;
+  text-align: left;
+}
+
+.mode-button strong {
+  font-size: 17px;
+}
+
+.mode-button span {
+  color: #b8c3d5;
+  font-size: 12px;
+}
+
+.mode-button.selected {
+  border: 2px solid #66b5ff;
+  background: #234b73;
+  box-shadow: 0 0 0 2px rgba(102, 181, 255, 0.16);
+}
+
+.primary-button,
+.secondary-button {
+  min-width: 160px;
+  padding: 13px 22px;
+  font-weight: 700;
+}
+
+.primary-button {
+  border-color: #3989d6;
+  background: #2563a6;
+}
+
+.primary-button:hover:not(:disabled) {
+  background: #3182ce;
+}
+
+.primary-button:disabled {
+  opacity: 0.35;
+}
+
+.secondary-button {
+  background: #3b4659;
+}
+
+.result-panel {
+  border-color: #55749b;
+}
+
+.result-panel h2 {
+  color: #9bd0ff;
+}
+
+.result-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.match-mode-label {
+  margin: -4px 0 12px;
+  color: #90cdf4;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+#result-detail {
+  white-space: pre-line;
+}
+
+@media (max-width: 520px) {
+  .screen-panel {
+    padding: 26px 20px;
+  }
+}
