@@ -86,7 +86,7 @@ controls.maxDistance = 25;
 controls.enableZoom = false;
 
 // スマホでは視点回転を無効化し、スワイプをゲーム内回転に割り当てる。
-const mobileInputQuery = window.matchMedia("(max-width: 760px)");
+const mobileInputQuery = window.matchMedia("(pointer: coarse)");
 function syncInputMode() {
   controls.enableRotate = !mobileInputQuery.matches;
 }

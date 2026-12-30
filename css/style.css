@@ -215,46 +215,6 @@ button:disabled {
   background: #4a5568;
 }
 
-/* 狭い画面 */
-@media (max-width: 760px) {
-  main {
-    padding: 8px;
-  }
-
-  .game-layout {
-    grid-template-columns: 1fr;
-  }
-
-  #game-container {
-    height: 52vh;
-    min-height: 320px;
-    max-height: 560px;
-  }
-
-  .game-controls {
-    padding: 16px;
-  }
-
-  .game-controls h3 {
-    margin-top: 18px;
-  }
-}
-
-/* 小型スマートフォン */
-@media (max-width: 400px) {
-  .game-controls {
-    padding: 12px;
-  }
-
-  #drop-grid {
-    gap: 3px;
-  }
-
-  .drop-cell {
-    font-size: 12px;
-  }
-}
-
 #turn-actions {
   margin: 8px 0;
   padding: 9px;
@@ -404,18 +364,27 @@ button:disabled {
   display: none;
 }
 
-@media (max-width: 760px) {
+/* スマホ縦持ち：従来どおり縦並び */
+@media (max-width: 760px) and (orientation: portrait) {
+  main {
+    padding: 8px;
+  }
+
+  .game-layout {
+    grid-template-columns: 1fr;
+  }
+
   #game-container {
+    height: 52vh;
+    min-height: 280px;
+    max-height: 560px;
     touch-action: none;
-    height: min(54vh, 500px);
-    min-height: 300px;
   }
 
   .game-controls {
     padding: 12px;
   }
 
-  /* スマホでは回転ボタンと番号一覧を使わず、盤面上で操作する */
   .game-controls > h3,
   .button-group,
   #drop-grid,
@@ -442,5 +411,133 @@ button:disabled {
   #drop-button {
     min-height: 48px;
     font-size: 16px;
+  }
+}
+
+/* スマホ横持ち：盤面と操作パネルを左右に配置 */
+@media (pointer: coarse) and (orientation: landscape) and (max-width: 1100px) {
+  body {
+    overflow: hidden;
+  }
+
+  header {
+    padding: 3px 8px;
+  }
+
+  header h1 {
+    font-size: 18px;
+  }
+
+  header p {
+    display: none;
+  }
+
+  main {
+    height: calc(100dvh - 32px);
+    padding: 5px 8px 8px;
+  }
+
+  .game-layout {
+    height: 100%;
+    grid-template-columns: minmax(0, 1.45fr) minmax(250px, 0.9fr);
+    gap: 10px;
+    align-items: stretch;
+  }
+
+  .board-column {
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+  }
+
+  #game-container {
+    flex: 1;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    touch-action: none;
+  }
+
+  .view-controls {
+    flex: 0 0 auto;
+    gap: 5px;
+    margin-top: 5px;
+  }
+
+  .view-controls button {
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+
+  .game-controls {
+    min-height: 0;
+    max-height: 100%;
+    overflow-y: auto;
+    padding: 10px;
+  }
+
+  .game-controls h2 {
+    margin-bottom: 5px;
+    font-size: 18px;
+  }
+
+  .match-mode-label {
+    margin: 0 0 6px;
+    font-size: 11px;
+  }
+
+  #game-status {
+    padding: 7px;
+    font-size: 13px;
+  }
+
+  #turn-actions {
+    margin: 5px 0;
+    padding: 6px;
+    font-size: 11px;
+  }
+
+  .game-controls > h3,
+  .button-group,
+  #drop-grid,
+  .desktop-help {
+    display: none;
+  }
+
+  .mobile-help {
+    display: block;
+    margin: 8px 0;
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  #position-guide,
+  #selected-position {
+    font-size: 11px;
+    margin: 5px 0;
+  }
+
+  .drop-confirm {
+    margin: 7px auto 0;
+    padding: 8px;
+  }
+
+  #drop-button {
+    min-height: 42px;
+    padding: 9px;
+    font-size: 14px;
+  }
+
+  #message {
+    min-height: 18px;
+    font-size: 11px;
+  }
+}
+
+/* 小型スマートフォン */
+@media (max-width: 400px) and (orientation: portrait) {
+  .drop-cell {
+    font-size: 12px;
   }
 }
