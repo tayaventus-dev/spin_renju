@@ -397,3 +397,50 @@ button:disabled {
     padding: 26px 20px;
   }
 }
+
+
+/* スマホ専用の直接操作UI */
+.mobile-help {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  #game-container {
+    touch-action: none;
+    height: min(54vh, 500px);
+    min-height: 300px;
+  }
+
+  .game-controls {
+    padding: 12px;
+  }
+
+  /* スマホでは回転ボタンと番号一覧を使わず、盤面上で操作する */
+  .game-controls > h3,
+  .button-group,
+  #drop-grid,
+  .desktop-help {
+    display: none;
+  }
+
+  .mobile-help {
+    display: block;
+    margin: 8px 0 12px;
+    color: #a0aec0;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  #position-guide {
+    margin: 6px 0;
+  }
+
+  .drop-confirm {
+    margin-top: 8px;
+  }
+
+  #drop-button {
+    min-height: 48px;
+    font-size: 16px;
+  }
+}

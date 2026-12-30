@@ -85,6 +85,13 @@ controls.maxDistance = 25;
 // ホイールによるズームを無効化
 controls.enableZoom = false;
 
+// スマホでは視点回転を無効化し、スワイプをゲーム内回転に割り当てる。
+const mobileInputQuery = window.matchMedia("(max-width: 760px)");
+function syncInputMode() {
+  controls.enableRotate = !mobileInputQuery.matches;
+}
+syncInputMode();
+
 // この位置を視点リセットの基準にする
 controls.update();
 controls.saveState();
@@ -1206,6 +1213,77 @@ dropButton.addEventListener("click", async () => {
   if (!gameStarted || isCpuPlayer(game.currentPlayer) || selectedPosition === null) return;
   await executeDrop(selectedPosition);
 });
+
+// -------------------------
+// スマホ操作：盤面タップで位置選択／スワイプで立方体回転
+// -------------------------
+
+const raycaster = new THREE.Raycaster();
+const pointerNdc = new THREE.Vector2();
+let touchStart = null;
+const SWIPE_THRESHOLD = 42;
+
+function selectDropPositionFromTap(clientX, clientY) {
+  if (!gameStarted || isAnimating || game.gameOver ||
+      isCpuPlayer(game.currentPlayer) || game.turnActions.drop) return;
+
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointerNdc, camera);
+
+  // 投入面に表示している番号プレートを直接タップ対象にする。
+  const intersections = raycaster.intersectObjects(dropLabels, false);
+  if (!intersections.length) return;
+
+  const label = intersections[0].object;
+  const number = label.userData.number;
+  if (!number) return;
+
+  const entry = getNumberedEntries()[number - 1];
+  if (!entry || game.getCell(entry.entry) !== null) return;
+
+  selectedPosition = number;
+  updateDropGrid();
+}
+
+renderer.domElement.addEventListener("pointerdown", event => {
+  if (!mobileInputQuery.matches || event.pointerType === "mouse") return;
+  touchStart = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+});
+
+renderer.domElement.addEventListener("pointerup", async event => {
+  if (!mobileInputQuery.matches || event.pointerType === "mouse" || !touchStart) return;
+  if (event.pointerId !== touchStart.pointerId) return;
+
+  const dx = event.clientX - touchStart.x;
+  const dy = event.clientY - touchStart.y;
+  touchStart = null;
+
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE_THRESHOLD) {
+    selectDropPositionFromTap(event.clientX, event.clientY);
+    return;
+  }
+
+  if (!gameStarted || isAnimating || game.gameOver ||
+      isCpuPlayer(game.currentPlayer) || game.turnActions.rotation) return;
+
+  // 横スワイプ：左右回転／縦スワイプ：前後回転
+  let direction;
+  if (Math.abs(dx) >= Math.abs(dy)) {
+    direction = dx > 0 ? "right" : "left";
+  } else {
+    direction = dy < 0 ? "forward" : "backward";
+  }
+
+  await executeRotation(direction);
+});
+
+renderer.domElement.addEventListener("pointercancel", () => {
+  touchStart = null;
+});
+
+mobileInputQuery.addEventListener?.("change", syncInputMode);
 
 // -------------------------
 // ホーム画面・結果画面
