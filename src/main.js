@@ -1141,7 +1141,11 @@ async function executeRotation(direction) {
     setAnimationLock(false);
     updateStatus();
   }
-  if (result.gameOver) showResult(result);
+  if (result.gameOver) {
+    showResult(result);
+  } else if (result.turnCompleted && isCpuPlayer(game.currentPlayer)) {
+    runCpuLoop();
+  }
 }
 
 async function executeDrop(number) {
