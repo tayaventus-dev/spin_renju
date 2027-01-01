@@ -5,6 +5,7 @@ export class RotatingRenju {
   constructor() {
     // board[z][y][x]
     this.board = this.createBoard();
+    this.lastSettledMoves = [];
 
     // 初期重力：下方向
     this.gravity = { x: 0, y: 0, z: -1 };
@@ -231,13 +232,14 @@ rotate(direction) {
 
   // すべての列について球を重力方向に詰める
   settle() {
+    const moves = [];
     for (let a = 0; a < SIZE; a++) {
       for (let b = 0; b < SIZE; b++) {
         const positions = this.getLinePositions(a, b);
 
         const balls = positions
-          .map(position => this.getCell(position))
-          .filter(value => value !== null);
+          .map(position => ({ from: position, player: this.getCell(position) }))
+          .filter(ball => ball.player !== null);
 
         positions.forEach(position => {
           this.setCell(position, null);
@@ -246,13 +248,13 @@ rotate(direction) {
         const start = SIZE - balls.length;
 
         balls.forEach((ball, index) => {
-          this.setCell(
-            positions[start + index],
-            ball
-          );
+          const to = positions[start + index];
+          this.setCell(to, ball.player);
+          moves.push({ from: ball.from, to, player: ball.player });
         });
       }
     }
+    this.lastSettledMoves = moves;
   }
 
   // 球を投入する内部処理

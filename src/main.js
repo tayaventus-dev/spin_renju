@@ -6,6 +6,11 @@ import { RotatingRenju, SIZE, WinLen } from "./game.js";
 // ゲーム本体
 // -------------------------
 
+const GRAVITY = 9.8; // m/s²
+const BALL_MASS = 0.01; // kg (空気抵抗なしでは落下時間に影響しない)
+const CELL_SIZE = 0.1; // m
+const WORLD_GRAVITY = GRAVITY / CELL_SIZE;
+
 const HALF_SIZE = SIZE / 2;
 const CELL_OFFSET = (SIZE - 1) / 2;
 const CAMERA_SCALE = (SIZE + 3) / 9;
@@ -413,66 +418,50 @@ function setAnimationLock(locked) {
   });
 }
 
-function getBoardTargets() {
-  const targets = [];
+function cellToVector({ x, y, z }) {
+  return new THREE.Vector3(x - CELL_OFFSET, z - CELL_OFFSET, y - CELL_OFFSET);
+}
 
-  for (let z = 0; z < SIZE; z++) {
-    for (let y = 0; y < SIZE; y++) {
-      for (let x = 0; x < SIZE; x++) {
-        const player = game.board[z][y][x];
-
-        if (player !== null) {
-          targets.push({
-            player,
-            position: new THREE.Vector3(x - CELL_OFFSET, z - CELL_OFFSET, y - CELL_OFFSET)
-          });
-        }
+// 初速度ゼロの自由落下。全ての球に同じ加速度を適用する。
+function animateFreeFall(moves) {
+  const falling = moves.map(move => ({
+    ...move,
+    distance: move.start.distanceTo(move.end)
+  })).filter(move => move.distance > 1e-8);
+  if (!falling.length) return Promise.resolve();
+  const duration = Math.sqrt(2 * Math.max(...falling.map(m => m.distance)) / WORLD_GRAVITY);
+  return new Promise(resolve => {
+    const startTime = performance.now();
+    function frame(now) {
+      const elapsed = Math.max(0, (now - startTime) / 1000);
+      const distance = 0.5 * WORLD_GRAVITY * elapsed ** 2;
+      for (const move of falling) {
+        move.ball.position.lerpVectors(move.start, move.end, Math.min(1, distance / move.distance));
+      }
+      if (elapsed < duration) requestAnimationFrame(frame);
+      else {
+        for (const move of falling) move.ball.position.copy(move.end);
+        resolve();
       }
     }
-  }
-
-  return targets;
+    requestAnimationFrame(frame);
+  });
 }
 
 async function animateBallsToBoard() {
-  const targets = getBoardTargets();
+  // 整列処理が記録した移動元を使い、色による推測を行わない。
   const balls = [...ballGroup.children];
-  const usedTargets = new Set();
-  const moves = [];
-
-  // 同じ色の球のうち、現在位置に最も近いマスへ対応付ける
-  for (const ball of balls) {
-    let bestIndex = -1;
-    let bestDistance = Infinity;
-
-    for (let i = 0; i < targets.length; i++) {
-      if (usedTargets.has(i) || targets[i].player !== ball.userData.player) {
-        continue;
-      }
-
-      const distance = ball.position.distanceToSquared(targets[i].position);
-
-      if (distance < bestDistance) {
-        bestDistance = distance;
-        bestIndex = i;
-      }
-    }
-
-    if (bestIndex >= 0) {
-      usedTargets.add(bestIndex);
-      moves.push({
-        ball,
-        start: ball.position.clone(),
-        end: targets[bestIndex].position.clone()
-      });
-    }
-  }
-
-  await animateValue(480, t => {
-    for (const move of moves) {
-      move.ball.position.lerpVectors(move.start, move.end, t);
-    }
+  const moves = game.lastSettledMoves.map(({ from, to, player }) => {
+    const start = cellToVector(from);
+    const ball = balls.find(b => b.userData.player === player && b.position.distanceToSquared(start) < 1e-8);
+    return { ball, start, end: cellToVector(to) };
   });
+  if (moves.length !== balls.length || moves.some(move => !move.ball)) {
+    console.warn("落下元の表示が盤面と一致しないため再描画します");
+    updateBalls();
+    return;
+  }
+  await animateFreeFall(moves);
 }
 
 async function animateCubeRotation(previousMatrix, targetMatrix) {
@@ -534,9 +523,7 @@ async function animateNewBall(player, targetPosition) {
 
   const start = ball.position.clone();
 
-  await animateValue(550, t => {
-    ball.position.lerpVectors(start, targetPosition, t);
-  });
+  await animateFreeFall([{ ball, start, end: targetPosition }]);
 
   ball.position.copy(targetPosition);
 }
