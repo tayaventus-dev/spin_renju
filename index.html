@@ -8,6 +8,10 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <aside id="orientation-notice" role="status">
+    <h2>横向きにしてください</h2>
+    <p>スマートフォンを横向きにするとプレイできます。</p>
+  </aside>
   <header>
     <h1>回転連珠</h1>
     <p>3Dゲームプロトタイプ</p>
@@ -18,7 +22,7 @@
       <div class="screen-panel">
         <p class="eyebrow">3D STRATEGY GAME</p>
         <h2>回転連珠</h2>
-        <p class="screen-description">立方体を回転させ、重力を操り、五つの球を一直線に揃えよう。</p>
+        <p id="rule-description" class="screen-description">立方体を回転させ、重力を操り、五つの球を一直線に揃えよう。</p>
         <div class="mode-options">
           <button class="mode-button" data-mode="pvc">
             <strong>1P vs CPU</strong>
@@ -83,7 +87,6 @@
         <p id="position-guide">
           マスを選択してください。
         </p>
-        <p class="mobile-help">盤面をタップして投入位置を選択／上下左右にスワイプして回転</p>
 
         <div id="drop-grid" aria-label="球の投入位置"></div>
 
@@ -103,7 +106,7 @@
     </div>
 
     <p class="help desktop-help">
-      マウスドラッグ：視点回転 ／ ＋・－：拡大縮小
+      ドラッグ・スワイプ：視点回転 ／ ＋・－：拡大縮小
     </p>
   </main>
 

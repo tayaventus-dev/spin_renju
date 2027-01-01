@@ -359,63 +359,8 @@ button:disabled {
 }
 
 
-/* スマホ専用の直接操作UI */
-.mobile-help {
-  display: none;
-}
-
-/* スマホ縦持ち：従来どおり縦並び */
-@media (max-width: 760px) and (orientation: portrait) {
-  main {
-    padding: 8px;
-  }
-
-  .game-layout {
-    grid-template-columns: 1fr;
-  }
-
-  #game-container {
-    height: 52vh;
-    min-height: 280px;
-    max-height: 560px;
-    touch-action: none;
-  }
-
-  .game-controls {
-    padding: 12px;
-  }
-
-  .game-controls > h3,
-  .button-group,
-  #drop-grid,
-  .desktop-help {
-    display: none;
-  }
-
-  .mobile-help {
-    display: block;
-    margin: 8px 0 12px;
-    color: #a0aec0;
-    font-size: 12px;
-    line-height: 1.6;
-  }
-
-  #position-guide {
-    margin: 6px 0;
-  }
-
-  .drop-confirm {
-    margin-top: 8px;
-  }
-
-  #drop-button {
-    min-height: 48px;
-    font-size: 16px;
-  }
-}
-
 /* スマホ横持ち：盤面と操作パネルを左右に配置 */
-@media (pointer: coarse) and (orientation: landscape) and (max-width: 1100px) {
+@media (pointer: coarse) and (orientation: landscape) {
   body {
     overflow: hidden;
   }
@@ -498,19 +443,19 @@ button:disabled {
     font-size: 11px;
   }
 
-  .game-controls > h3,
-  .button-group,
-  #drop-grid,
-  .desktop-help {
-    display: none;
-  }
-
-  .mobile-help {
-    display: block;
-    margin: 8px 0;
-    font-size: 11px;
-    line-height: 1.5;
-  }
+  .desktop-help { display: none; }
+  .game-controls h3 { margin: 10px 0 5px; font-size: 13px; }
+  .button-group { gap: 4px; }
+  .button-group button { padding: 7px 3px; }
+  #drop-grid { max-width: 230px; gap: 4px; margin: 6px auto; }
+  .drop-cell { min-height: 30px; }
+  .screen-overlay { overflow-y: auto; padding: 8px; }
+  .screen-panel { padding: 12px 18px; }
+  .screen-panel h2 { font-size: 24px; margin: 4px 0; }
+  .mode-options { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 10px 0; gap: 6px; }
+  .mode-button { padding: 8px; }
+  .mode-button strong { font-size: 13px; }
+  .result-actions { margin-top: 10px; }
 
   #position-guide,
   #selected-position {
@@ -535,9 +480,15 @@ button:disabled {
   }
 }
 
-/* 小型スマートフォン */
-@media (max-width: 400px) and (orientation: portrait) {
-  .drop-cell {
-    font-size: 12px;
+
+#orientation-notice { display: none; }
+@media (pointer: coarse) and (orientation: portrait) {
+  body { overflow: hidden; }
+  header, main { visibility: hidden; }
+  #orientation-notice {
+    position: fixed; inset: 0; z-index: 2000;
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; padding: 24px; text-align: center;
+    background: #171923;
   }
 }

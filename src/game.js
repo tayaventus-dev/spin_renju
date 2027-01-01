@@ -1,5 +1,5 @@
-
-export const SIZE = 6;
+export const SIZE = 5;
+export const WinLen = 3;
 
 export class RotatingRenju {
   constructor() {
@@ -120,8 +120,8 @@ export class RotatingRenju {
   // 立方体を回転させる内部処理
 rotate(direction) {
   const rotations = {
-    forward:  { axis: "x", angle:  90 },
-    backward: { axis: "x", angle: -90 },
+    forward:  { axis: "x", angle: -90 },
+    backward: { axis: "x", angle:  90 },
     left:     { axis: "y", angle: -90 },
     right:    { axis: "y", angle:  90 }
   };
@@ -346,9 +346,9 @@ rotate(direction) {
               continue;
             }
 
-            const endX = x + direction.x * 4;
-            const endY = y + direction.y * 4;
-            const endZ = z + direction.z * 4;
+            const endX = x + direction.x * (WinLen-1);
+            const endY = y + direction.y * (WinLen-1);
+            const endZ = z + direction.z * (WinLen-1);
 
             if (
               endX < 0 || endX >= SIZE ||
@@ -360,7 +360,7 @@ rotate(direction) {
 
             let isWinning = true;
 
-            for (let i = 1; i < 5; i++) {
+            for (let i = 1; i < WinLen; i++) {
               const nextX = x + direction.x * i;
               const nextY = y + direction.y * i;
               const nextZ = z + direction.z * i;

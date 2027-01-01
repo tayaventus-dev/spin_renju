@@ -1,12 +1,18 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { RotatingRenju, SIZE } from "./game.js";
+import { RotatingRenju, SIZE, WinLen } from "./game.js";
 
 // -------------------------
 // ゲーム本体
 // -------------------------
 
+const HALF_SIZE = SIZE / 2;
+const CELL_OFFSET = (SIZE - 1) / 2;
+const CAMERA_SCALE = (SIZE + 3) / 9;
+
 let game = new RotatingRenju();
+document.getElementById("rule-description").textContent = `${SIZE}×${SIZE}×${SIZE}の立方体を回転させ、重力を操り、${WinLen}個の球を一直線に揃えよう。`;
+const portraitLock = window.matchMedia("(pointer: coarse) and (orientation: portrait)");
 
 const container = document.getElementById("game-container");
 const statusElement = document.getElementById("game-status");
@@ -54,7 +60,7 @@ const camera = new THREE.PerspectiveCamera(
   100
 );
 
-camera.position.set(0, 10, 14);
+camera.position.set(0, 10 * CAMERA_SCALE, 14 * CAMERA_SCALE);
 
 const renderer = new THREE.WebGLRenderer({
   antialias: true
@@ -79,18 +85,16 @@ const controls = new OrbitControls(camera, renderer.domElement);
 
 controls.enableDamping = true;
 controls.target.set(0, 0, 0);
-controls.minDistance = 7;
-controls.maxDistance = 25;
+controls.minDistance = 7 * CAMERA_SCALE;
+controls.maxDistance = 25 * CAMERA_SCALE;
 
 // ホイールによるズームを無効化
 controls.enableZoom = false;
 
-// スマホでは視点回転を無効化し、スワイプをゲーム内回転に割り当てる。
-const mobileInputQuery = window.matchMedia("(pointer: coarse)");
-function syncInputMode() {
-  controls.enableRotate = !mobileInputQuery.matches;
-}
-syncInputMode();
+// PC・スマホ共通の視点操作
+controls.enableRotate = true;
+controls.enablePan = false;
+controls.touches.ONE = THREE.TOUCH.ROTATE;
 
 // この位置を視点リセットの基準にする
 controls.update();
@@ -240,10 +244,10 @@ function addDirectionGuide(label, position, direction) {
 }
 
 // 初期カメラ視点を基準とした前後左右。
-addDirectionGuide("前", new THREE.Vector3(0, 0, 3.35), new THREE.Vector3(0, 0, 1));
-addDirectionGuide("後", new THREE.Vector3(0, 0, -3.35), new THREE.Vector3(0, 0, -1));
-addDirectionGuide("左", new THREE.Vector3(-3.35, 0, 0), new THREE.Vector3(-1, 0, 0));
-addDirectionGuide("右", new THREE.Vector3(3.35, 0, 0), new THREE.Vector3(1, 0, 0));
+addDirectionGuide("前", new THREE.Vector3(0, 0, (HALF_SIZE + 0.35)), new THREE.Vector3(0, 0, 1));
+addDirectionGuide("後", new THREE.Vector3(0, 0, -(HALF_SIZE + 0.35)), new THREE.Vector3(0, 0, -1));
+addDirectionGuide("左", new THREE.Vector3(-(HALF_SIZE + 0.35), 0, 0), new THREE.Vector3(-1, 0, 0));
+addDirectionGuide("右", new THREE.Vector3((HALF_SIZE + 0.35), 0, 0), new THREE.Vector3(1, 0, 0));
 
 // カメラに対する各方向の向きから、立方体の奥側にあるガイドを薄くする。
 function updateDirectionGuideVisibility() {
@@ -307,8 +311,8 @@ for (let y = 0; y <= SIZE; y++) {
     }
 
     addLine(
-      [-3, y - 3, z - 3],
-      [3, y - 3, z - 3]
+      [-HALF_SIZE, y - HALF_SIZE, z - HALF_SIZE],
+      [HALF_SIZE, y - HALF_SIZE, z - HALF_SIZE]
     );
   }
 }
@@ -321,8 +325,8 @@ for (let x = 0; x <= SIZE; x++) {
     }
 
     addLine(
-      [x - 3, -3, z - 3],
-      [x - 3, 3, z - 3]
+      [x - HALF_SIZE, -HALF_SIZE, z - HALF_SIZE],
+      [x - HALF_SIZE, HALF_SIZE, z - HALF_SIZE]
     );
   }
 }
@@ -335,8 +339,8 @@ for (let x = 0; x <= SIZE; x++) {
     }
 
     addLine(
-      [x - 3, y - 3, -3],
-      [x - 3, y - 3, 3]
+      [x - HALF_SIZE, y - HALF_SIZE, -HALF_SIZE],
+      [x - HALF_SIZE, y - HALF_SIZE, HALF_SIZE]
     );
   }
 }
@@ -420,7 +424,7 @@ function getBoardTargets() {
         if (player !== null) {
           targets.push({
             player,
-            position: new THREE.Vector3(x - 2.5, z - 2.5, y - 2.5)
+            position: new THREE.Vector3(x - CELL_OFFSET, z - CELL_OFFSET, y - CELL_OFFSET)
           });
         }
       }
@@ -524,7 +528,8 @@ async function animateNewBall(player, targetPosition) {
     -gravity.y
   ).normalize();
 
-  ball.position.copy(targetPosition).addScaledVector(outward, 3.2);
+  const distance = HALF_SIZE + 0.7 - targetPosition.dot(outward);
+  ball.position.copy(targetPosition).addScaledVector(outward, distance);
   ballGroup.add(ball);
 
   const start = ball.position.clone();
@@ -564,9 +569,9 @@ function updateBalls() {
         ball.userData.player = player;
 
         ball.position.set(
-          x - 2.5,
-          z - 2.5,
-          y - 2.5
+          x - CELL_OFFSET,
+          z - CELL_OFFSET,
+          y - CELL_OFFSET
         );
 
         ballGroup.add(ball);
@@ -692,16 +697,16 @@ function getNumberedEntries() {
   boardGroup.updateMatrixWorld(true);
   numberingCamera.updateMatrixWorld(true);
 
-  // 36か所の投入位置を取得
+  // SIZE × SIZE か所の投入位置を取得
   for (let a = 0; a < SIZE; a++) {
     for (let b = 0; b < SIZE; b++) {
       const positions = game.getLinePositions(a, b);
       const entry = positions[0];
 
       const localPosition = new THREE.Vector3(
-        entry.x - 2.5,
-        entry.z - 2.5,
-        entry.y - 2.5
+        entry.x - CELL_OFFSET,
+        entry.z - CELL_OFFSET,
+        entry.y - CELL_OFFSET
       );
 
       // 立方体の回転を反映したワールド座標
@@ -915,6 +920,7 @@ function getAxisLabels() {
 
 function updateDropGrid() {
   dropGrid.innerHTML = "";
+  dropGrid.style.gridTemplateColumns = `repeat(${SIZE}, minmax(0, 1fr))`;
 
   positionGuide.textContent =
     "投入したい位置の番号を選択してください。";
@@ -990,7 +996,7 @@ function showResult(result) {
     ? "盤面が満杯になりました。"
     : gameResult.draw
       ? "勝利ライン数が同じです。"
-      : "五つ以上の球が一直線に揃いました。";
+      : `${WinLen}個以上の球が一直線に揃いました。`;
   resultDetail.textContent = [reason, counts].filter(Boolean).join("\n");
   resultScreen.classList.remove("hidden");
   gameLayout.classList.add("game-finished");
@@ -1021,7 +1027,11 @@ async function runCpuLoop() {
     while (gameStarted && !game.gameOver && isCpuPlayer(game.currentPlayer)) {
       await new Promise(resolve => setTimeout(resolve, matchMode === "cvc" ? 450 : 650));
       if (game.gameOver || !gameStarted) break;
+      while (portraitLock.matches && gameStarted && !game.gameOver) await new Promise(resolve => setTimeout(resolve, 200));
+      if (game.gameOver || !gameStarted) break;
       await executeRotation(getRandomRotation());
+      if (game.gameOver || !gameStarted) break;
+      while (portraitLock.matches && gameStarted && !game.gameOver) await new Promise(resolve => setTimeout(resolve, 200));
       if (game.gameOver || !gameStarted) break;
       const number = getAvailableDropNumber();
       if (number === null) break;
@@ -1060,6 +1070,7 @@ function startMatch(mode = matchMode) {
   gameLayout.classList.remove("hidden", "game-finished");
   matchModeLabel.textContent = mode === "pvc" ? "1P vs CPU" :
     mode === "cvc" ? "CPU vs CPU" : "1P vs 2P";
+  resizeBoard();
   resetBoardView();
   if (isCpuPlayer(game.currentPlayer)) runCpuLoop();
 }
@@ -1178,7 +1189,7 @@ async function executeDrop(number) {
         if (previousBoard[z][y][x] === null && game.board[z][y][x] !== null) {
           newBall = {
             player: game.board[z][y][x],
-            position: new THREE.Vector3(x - 2.5, z - 2.5, y - 2.5)
+            position: new THREE.Vector3(x - CELL_OFFSET, z - CELL_OFFSET, y - CELL_OFFSET)
           };
           break;
         }
@@ -1215,77 +1226,6 @@ dropButton.addEventListener("click", async () => {
 });
 
 // -------------------------
-// スマホ操作：盤面タップで位置選択／スワイプで立方体回転
-// -------------------------
-
-const raycaster = new THREE.Raycaster();
-const pointerNdc = new THREE.Vector2();
-let touchStart = null;
-const SWIPE_THRESHOLD = 42;
-
-function selectDropPositionFromTap(clientX, clientY) {
-  if (!gameStarted || isAnimating || game.gameOver ||
-      isCpuPlayer(game.currentPlayer) || game.turnActions.drop) return;
-
-  const rect = renderer.domElement.getBoundingClientRect();
-  pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-  pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
-  raycaster.setFromCamera(pointerNdc, camera);
-
-  // 投入面に表示している番号プレートを直接タップ対象にする。
-  const intersections = raycaster.intersectObjects(dropLabels, false);
-  if (!intersections.length) return;
-
-  const label = intersections[0].object;
-  const number = label.userData.number;
-  if (!number) return;
-
-  const entry = getNumberedEntries()[number - 1];
-  if (!entry || game.getCell(entry.entry) !== null) return;
-
-  selectedPosition = number;
-  updateDropGrid();
-}
-
-renderer.domElement.addEventListener("pointerdown", event => {
-  if (!mobileInputQuery.matches || event.pointerType === "mouse") return;
-  touchStart = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
-});
-
-renderer.domElement.addEventListener("pointerup", async event => {
-  if (!mobileInputQuery.matches || event.pointerType === "mouse" || !touchStart) return;
-  if (event.pointerId !== touchStart.pointerId) return;
-
-  const dx = event.clientX - touchStart.x;
-  const dy = event.clientY - touchStart.y;
-  touchStart = null;
-
-  if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE_THRESHOLD) {
-    selectDropPositionFromTap(event.clientX, event.clientY);
-    return;
-  }
-
-  if (!gameStarted || isAnimating || game.gameOver ||
-      isCpuPlayer(game.currentPlayer) || game.turnActions.rotation) return;
-
-  // 横スワイプ：左右回転／縦スワイプ：前後回転
-  let direction;
-  if (Math.abs(dx) >= Math.abs(dy)) {
-    direction = dx > 0 ? "right" : "left";
-  } else {
-    direction = dy < 0 ? "forward" : "backward";
-  }
-
-  await executeRotation(direction);
-});
-
-renderer.domElement.addEventListener("pointercancel", () => {
-  touchStart = null;
-});
-
-mobileInputQuery.addEventListener?.("change", syncInputMode);
-
-// -------------------------
 // ホーム画面・結果画面
 // -------------------------
 
@@ -1312,15 +1252,18 @@ document.getElementById("home-button").addEventListener("click", () => {
 // 画面サイズ変更
 // -------------------------
 
-window.addEventListener("resize", () => {
+function resizeBoard() {
   const width = container.clientWidth;
   const height = container.clientHeight;
 
+  if (!width || !height) return;
   camera.aspect = width / height;
   camera.updateProjectionMatrix();
 
-  renderer.setSize(width, height);
-});
+  renderer.setSize(width, height, false);
+}
+window.addEventListener("resize", resizeBoard);
+new ResizeObserver(resizeBoard).observe(container);
 
 // -------------------------
 // 初期表示
